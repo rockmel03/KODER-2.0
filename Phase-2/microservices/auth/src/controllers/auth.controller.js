@@ -1,5 +1,6 @@
 import User from "../models/user.model.js";
 import config from "../config/config.js";
+import { publishMessage } from "../broker/rabbit.js";
 
 export const register = async (req, res) => {
   const {
@@ -27,6 +28,12 @@ export const register = async (req, res) => {
     });
 
     const accessToken = await user.generateAccessToken();
+
+    await publishMessage("AUTHENTICATION_NOTIFICATION_USER.REGISTERED", {
+      email: user.email,
+      fullName: `${user.fullName.firstName} ${user.fullName.lastName}`,
+      username: user.username,
+    });
 
     res.cookie("token", accessToken);
     return res.status(201).json({
@@ -84,6 +91,12 @@ export const googleAuthCallback = async (req, res) => {
   const accessToken = await user.generateAccessToken();
 
   res.cookie("token", accessToken);
+
+  await publishMessage("AUTHENTICATION_NOTIFICATION_USER.REGISTERED", {
+    email: user.email,
+    fullName: `${user.fullName.firstName} ${user.fullName.lastName}`,
+    username: user.username,
+  });
 
   return res.status(201).json({
     message: "Google authentication successful",

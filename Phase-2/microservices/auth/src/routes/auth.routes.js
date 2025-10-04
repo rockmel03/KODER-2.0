@@ -1,5 +1,4 @@
 import express from "express";
-import { register, login } from "../controllers/auth.controller.js";
 import { body } from "express-validator";
 import validate from "../middleware/validate.js";
 import passport from "passport";
@@ -32,7 +31,7 @@ router.post(
 
     validate,
   ],
-  register
+ authController.register
 );
 router.post(
   "/login",
@@ -44,7 +43,7 @@ router.post(
       .withMessage("Password must be at least 6 characters long"),
     validate,
   ],
-  login
+ authController.login
 );
 
 router.get(
