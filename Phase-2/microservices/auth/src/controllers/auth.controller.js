@@ -28,6 +28,7 @@ export const register = async (req, res) => {
 
     const accessToken = await user.generateAccessToken();
 
+    res.cookie("token", accessToken);
     return res.status(201).json({
       data: {
         user,
@@ -45,6 +46,54 @@ export const register = async (req, res) => {
   }
 };
 
+export const googleAuthCallback = async (req, res) => {
+  const {
+    id,
+    emails: [email],
+    name: { givenName: firstName, familyName: lastName },
+  } = req.user;
+
+  const username =
+    email.value.split("@")[0] + Math.floor(Math.random() * 10000);
+
+  const existingUser = await User.findOne({
+    $or: [{ googleId: id }, { email: email.value }],
+  });
+
+  if (existingUser) {
+    const accessToken = await existingUser.generateAccessToken();
+
+    res.cookie("token", accessToken);
+
+    return res.status(200).json({
+      message: "Google authentication successful",
+      data: {
+        user: existingUser,
+        accessToken,
+      },
+    });
+  }
+
+  const user = await User.create({
+    username,
+    email: email.value,
+    googleId: id,
+    fullName: { firstName, lastName },
+  });
+
+  const accessToken = await user.generateAccessToken();
+
+  res.cookie("token", accessToken);
+
+  return res.status(201).json({
+    message: "Google authentication successful",
+    data: {
+      user,
+      accessToken,
+    },
+  });
+};
+
 export const login = async (req, res) => {
   const { username, email, password } = req.body;
 
@@ -59,6 +108,8 @@ export const login = async (req, res) => {
       return res.status(401).json({ error: "Invalid credentials" });
 
     const accessToken = await user.generateAccessToken();
+
+    res.cookie("token", accessToken);
 
     return res.status(200).json({
       data: {
